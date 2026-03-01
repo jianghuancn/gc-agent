@@ -77,3 +77,54 @@ def extract_dates(text: str) -> List[Dict[str, Any]]:
         })
 
     return dates
+
+
+def extract_numbers(text: str) -> List[Dict[str, Any]]:
+    """Extract numbers from text with context.
+
+    Args:
+        text: The text to extract numbers from
+
+    Returns:
+        List of extracted numbers with context
+    """
+    if not text.strip():
+        return []
+
+    numbers = []
+
+    # Decimal numbers
+    decimal_pattern = r'\b(\d+\.\d+)\b'
+    for match in re.finditer(decimal_pattern, text):
+        context = text[max(0, match.start() - 20):match.end() + 20]
+        numbers.append({
+            "value": float(match.group(1)),
+            "text": match.group(1),
+            "context": context,
+            "start": match.start(),
+            "end": match.end(),
+        })
+
+    # Integers
+    integer_pattern = r'\b(\d+)\b'
+    seen_positions = set()
+    for match in re.finditer(integer_pattern, text):
+        # Skip if this position was already matched by decimal pattern
+        pos = match.start()
+        if pos in seen_positions:
+            continue
+        seen_positions.add(pos)
+
+        value = int(match.group(1))
+        # Only include integers that aren't part of a decimal we already found
+        if value >= 100 or (value > 0 and text[pos-1:pos] != "."):
+            context = text[max(0, pos - 20):match.end() + 20]
+            numbers.append({
+                "value": value,
+                "text": match.group(1),
+                "context": context,
+                "start": pos,
+                "end": match.end(),
+            })
+
+    return numbers
