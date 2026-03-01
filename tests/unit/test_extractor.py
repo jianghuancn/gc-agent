@@ -1,4 +1,4 @@
-from tools.extractor import extract_entities, extract_dates, extract_numbers
+from tools.extractor import extract_entities, extract_dates, extract_numbers, extract_relationships, extract_all
 
 
 def test_extract_entities():
@@ -57,3 +57,40 @@ def test_extract_numbers_with_context():
     assert len(numbers) >= 2
     # Check that context is preserved
     assert any("Revenue" in str(n) or "%" in str(n) or "million" in str(n) for n in numbers)
+
+
+def test_extract_relationships():
+    """Test extracting relationships from text."""
+    text = "John Smith works at Acme Corp since 2024."
+    relationships = extract_relationships(text)
+
+    # Should find at least one relationship
+    assert len(relationships) >= 1
+
+    # Check that relationships have expected structure
+    if relationships:
+        rel = relationships[0]
+        assert "subject" in rel
+        assert "object" in rel
+        assert "predicate" in rel
+
+
+def test_extract_relationships_empty():
+    """Test extracting relationships from text with no clear relationships."""
+    text = "Just some random words here"
+    relationships = extract_relationships(text)
+
+    assert relationships == []
+
+
+def test_extract_all():
+    """Test extracting all information at once."""
+    text = "John Smith works at Acme Corp since 2024-03-15 with a value of 1000."
+    result = extract_all(text)
+
+    assert "entities" in result
+    assert "dates" in result
+    assert "numbers" in result
+    assert "relationships" in result
+    assert len(result["dates"]) >= 1
+    assert len(result["numbers"]) >= 1

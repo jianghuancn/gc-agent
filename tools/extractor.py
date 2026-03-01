@@ -128,3 +128,62 @@ def extract_numbers(text: str) -> List[Dict[str, Any]]:
             })
 
     return numbers
+
+
+def extract_relationships(text: str) -> List[Dict[str, Any]]:
+    """Extract relationships between entities from text.
+
+    Args:
+        text: The text to analyze
+
+    Returns:
+        List of relationships with subject, object, and predicate
+    """
+    if not text.strip():
+        return []
+
+    relationships = []
+
+    # First extract entities
+    entities = extract_entities(text)
+    people = [e for e in entities if e["type"] == "PERSON"]
+    orgs = [e for e in entities if e["type"] == "ORGANIZATION"]
+
+    # Look for relationship patterns
+    patterns = [
+        (r"(\w+) works (?:at|for|with) (\w+)", "WORKS_AT"),
+        (r"(\w+) is the (\w+) of (\w+)", "HAS_ROLE"),
+        (r"(\w+) works with (\w+)", "COLLABORATES_WITH"),
+    ]
+
+    for pattern, predicate in patterns:
+        for match in re.finditer(pattern, text):
+            subject = match.group(1)
+            obj = match.group(2) if predicate != "HAS_ROLE" else match.group(3)
+            role = match.group(2) if predicate == "HAS_ROLE" else None
+
+            relationships.append({
+                "subject": subject,
+                "object": obj,
+                "predicate": predicate if role is None else f"{role}",
+                "text": match.group(0),
+            })
+
+    return relationships
+
+
+def extract_all(text: str) -> Dict[str, Any]:
+    """Extract all structured information from text.
+
+    Args:
+        text: The text to analyze
+
+    Returns:
+        Dictionary with entities, dates, numbers, and relationships
+    """
+    return {
+        "entities": extract_entities(text),
+        "dates": extract_dates(text),
+        "numbers": extract_numbers(text),
+        "relationships": extract_relationships(text),
+    }
