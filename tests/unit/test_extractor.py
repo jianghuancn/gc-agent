@@ -1,4 +1,4 @@
-from tools.extractor import extract_entities
+from tools.extractor import extract_entities, extract_dates
 
 
 def test_extract_entities():
@@ -18,3 +18,21 @@ def test_extract_entities_empty():
     entities = extract_entities(text)
 
     assert entities == []
+
+
+def test_extract_dates():
+    """Test extracting dates from text."""
+    text = "The meeting is on 2024-03-15 and another on March 20, 2024"
+    dates = extract_dates(text)
+
+    assert len(dates) >= 2
+    date_strings = [d["text"] for d in dates]
+    assert any("2024-03-15" in s for s in date_strings) or any("March 20" in s for s in date_strings)
+
+
+def test_extract_dates_empty():
+    """Test extracting dates from text with no dates."""
+    text = "There are no dates here"
+    dates = extract_dates(text)
+
+    assert dates == []
