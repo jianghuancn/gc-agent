@@ -75,3 +75,27 @@ def test_process_pdf_document(tmp_path, monkeypatch):
     assert result["text"] == "First page content\nSecond page content"
     assert result["word_count"] == 6
     assert result["metadata"]["page_count"] == 2
+
+
+def test_process_docx_document(tmp_path, monkeypatch):
+    """Test DOCX document processing."""
+    # Mock python-docx
+    mock_doc = Mock()
+    mock_doc.paragraphs = [
+        Mock(text="First paragraph"),
+        Mock(text="Second paragraph"),
+        Mock(text=""),
+    ]
+    mock_doc.tables = []
+
+    monkeypatch.setattr("tools.file_processor.Document", Mock(return_value=mock_doc))
+
+    test_file = tmp_path / "test.docx"
+    test_file.write_text("fake docx content")
+
+    result = process_document(str(test_file))
+
+    assert result["type"] == "docx"
+    assert "First paragraph" in result["text"]
+    assert "Second paragraph" in result["text"]
+    assert result["word_count"] == 4
