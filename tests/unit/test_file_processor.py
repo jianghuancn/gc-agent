@@ -2,6 +2,7 @@ import pytest
 import tempfile
 from pathlib import Path
 from tools.file_processor import detect_document_type, process_document
+from unittest.mock import Mock, patch
 
 
 @pytest.mark.parametrize("filename,expected_type", [
@@ -49,3 +50,28 @@ def test_process_txt_empty_document(tmp_path):
     assert result["text"] == ""
     assert result["word_count"] == 0
     assert result["line_count"] == 1  # empty file has 1 line
+
+
+def test_process_pdf_document(tmp_path, monkeypatch):
+    """Test PDF document processing."""
+    # Mock pypdf to avoid requiring a real PDF file
+    from unittest.mock import Mock, patch
+
+    mock_pdf = Mock()
+    mock_pdf.pages = [
+        Mock(extract_text=Mock(return_value="First page content")),
+        Mock(extract_text=Mock(return_value="Second page content")),
+    ]
+
+    mock_reader = Mock(return_value=mock_pdf)
+    monkeypatch.setattr("tools.file_processor.PdfReader", mock_reader)
+
+    test_file = tmp_path / "test.pdf"
+    test_file.write_text("fake pdf content")
+
+    result = process_document(str(test_file))
+
+    assert result["type"] == "pdf"
+    assert result["text"] == "First page content\nSecond page content"
+    assert result["word_count"] == 6
+    assert result["metadata"]["page_count"] == 2

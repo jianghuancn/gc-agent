@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Literal
 from dataclasses import dataclass
 from typing import Any
+from pypdf import PdfReader
 
 
 SupportedType = Literal["pdf", "docx", "txt", "json"]
@@ -66,6 +67,39 @@ def _process_txt(file_path: str) -> ProcessedDocument:
     )
 
 
+def _process_pdf(file_path: str) -> ProcessedDocument:
+    """Process a PDF file and extract text content.
+
+    Args:
+        file_path: Path to the PDF file
+
+    Returns:
+        ProcessedDocument with extracted text and metadata
+    """
+    reader = PdfReader(file_path)
+    pages = reader.pages
+
+    text_parts = []
+    for page in pages:
+        text_parts.append(page.extract_text())
+
+    text = "\n".join(text_parts)
+    words = text.split()
+
+    metadata = {
+        "page_count": len(pages),
+    }
+
+    return ProcessedDocument(
+        type="pdf",
+        text=text,
+        word_count=len(words),
+        line_count=0,  # PDF line counting is unreliable
+        file_path=file_path,
+        metadata=metadata,
+    )
+
+
 def process_document(file_path: str) -> dict:
     """Process a document and extract text content.
 
@@ -79,14 +113,21 @@ def process_document(file_path: str) -> dict:
 
     if doc_type == "txt":
         processed = _process_txt(file_path)
+    elif doc_type == "pdf":
+        processed = _process_pdf(file_path)
     else:
         raise ValueError(f"Processing for {doc_type} not implemented yet")
 
-    return {
+    result = {
         "type": processed.type,
         "text": processed.text,
         "word_count": processed.word_count,
-        "line_count": processed.line_count,
         "file_path": processed.file_path,
         "metadata": processed.metadata,
     }
+
+    # Add line_count for TXT only
+    if processed.type == "txt":
+        result["line_count"] = processed.line_count
+
+    return result
