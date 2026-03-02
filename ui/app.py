@@ -4,19 +4,19 @@ import streamlit as st
 from ui.auth import get_authenticated_user, set_authenticated_user, logout, render_login_page, render_user_info
 from config.settings import settings
 
+# Configure page - must be called at top level
+st.set_page_config(
+    page_title="Document Processing Pipeline",
+    page_icon="📄",
+    layout="wide",
+)
+
 
 def main() -> None:
     """Main application entry point."""
     # Initialize session state
     if "user" not in st.session_state:
         st.session_state.user = None
-
-    # Configure page
-    st.set_page_config(
-        page_title="Document Processing Pipeline",
-        page_icon="📄",
-        layout="wide",
-    )
 
     # Route based on authentication
     user = get_authenticated_user()
@@ -49,9 +49,10 @@ def render_main_page() -> None:
         st.write(f"Vector Store: {'✓ Configured' if settings.vector_search_index_id else '✗ Not configured'}")
 
         st.divider()
-        if st.button("Sign Out"):
-            logout()
-            st.rerun()
+
+    if st.button("Sign Out"):
+        logout()
+        st.rerun()
 
     # Main content
     st.header("Upload Document")
@@ -213,6 +214,12 @@ def render_user_info(user) -> None:
         st.write(f"Name: {user.get('name')}")
 
     st.divider()
-        if st.button("Sign Out"):
-            logout()
-            st.rerun()
+
+    if st.button("Sign Out"):
+        logout()
+        st.rerun()
+
+
+if __name__ == "__main__":
+    main()
+

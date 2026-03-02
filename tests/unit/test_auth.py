@@ -1,42 +1,36 @@
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, patch, MagicMock
 from ui.auth import verify_id_token
 
 
-@patch("ui.auth.id_token")
-@patch("ui.auth.google_requests")
-def test_verify_id_token_success(mock_verify, mock_requests):
+def test_verify_id_token_success():
     """Test successful token verification."""
-    mock_verify.return_value = {
-        "email": "test@example.com",
-        "name": "Test User",
-    }
+    with patch("google.oauth2.id_token.verify_oauth2_token") as mock_verify:
+        mock_verify.return_value = {
+            "email": "test@example.com",
+            "name": "Test User",
+        }
 
-    result = verify_id_token("fake-token", "test-client-id")
+        result = verify_id_token("fake-token", "test-client-id")
 
-    assert result is not None
-    assert result["email"] == "test@example.com"
+        assert result is not None
+        assert result["email"] == "test@example.com"
 
 
-@patch("ui.auth.id_token")
-@patch("ui.auth.google_requests")
-def test_verify_id_token_invalid(mock_verify, mock_requests):
+def test_verify_id_token_invalid():
     """Test invalid token verification."""
-    mock_verify.side_effect = Exception("Invalid token")
-    mock_requests.Request.return_value = Mock()
+    with patch("google.oauth2.id_token.verify_oauth2_token") as mock_verify:
+        mock_verify.side_effect = Exception("Invalid token")
 
-    result = verify_id_token("fake-token", "test-client-id")
+        result = verify_id_token("fake-token", "test-client-id")
 
-    assert result is None
+        assert result is None
 
 
-@patch("ui.auth.id_token")
-@patch("ui.auth.google_requests")
-def test_verify_id_token_exception(mock_verify, mock_requests):
+def test_verify_id_token_exception():
     """Test token verification with exception."""
-    mock_verify.side_effect = Exception("Network error")
-    mock_requests.Request.return_value = Mock()
+    with patch("google.oauth2.id_token.verify_oauth2_token") as mock_verify:
+        mock_verify.side_effect = Exception("Network error")
 
-    result = verify_id_token("fake-token", "test-client-id")
+        result = verify_id_token("fake-token", "test-client-id")
 
-    assert result is None
-```
+        assert result is None
